@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Molecular Docking Interactive Guide + AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.0.2/marked.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            height: 300px;
+            max-height: 400px;
+            margin: 0 auto;
+        }
+        .step-active { border-left: 4px solid #0ea5e9; background-color: #f0f9ff; }
+        .step-inactive { border-left: 4px solid transparent; }
+        .step-inactive:hover { background-color: #f8fafc; border-left: 4px solid #cbd5e1; }
+        
+        /* Custom Scrollbar for side panels */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Chat Styles */
+        .chat-bubble { max-width: 80%; padding: 10px 15px; border-radius: 12px; margin-bottom: 10px; font-size: 0.9rem; line-height: 1.5; }
+        .user-msg { background-color: #3b82f6; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .ai-msg { background-color: #f1f5f9; color: #334155; align-self: flex-start; border-bottom-left-radius: 2px; border: 1px solid #e2e8f0; }
+        .ai-msg strong { font-weight: 600; color: #1e293b; }
+        .ai-msg ul { list-style-type: disc; margin-left: 20px; margin-top: 5px; margin-bottom: 5px; }
+        .ai-msg p { margin-bottom: 0.5rem; }
+        .ai-msg p:last-child { margin-bottom: 0; }
+        .typing-indicator span {
+            display: inline-block; width: 6px; height: 6px; background-color: #94a3b8; border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out both; margin: 0 1px;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+    </style>
+    <!-- Chosen Palette: Scientific Blue & Teal (Clean, Professional, Trustworthy) -->
+    <!-- Application Structure Plan: 
+         1. Dashboard Layout: Sidebar for navigation, Main Content Area.
+         2. AI Integration: New "AI Lab Assistant" section using Gemini API.
+         3. Features: Chatbot for Q&A, Docking Score Interpreter.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Mobile Header -->
+    <header class="md:hidden bg-white border-b border-slate-200 p-4 flex justify-between items-center z-20">
+        <h1 class="text-lg font-bold text-slate-800">🧬 Docking Guide</h1>
+        <button id="menuBtn" class="text-slate-500 hover:text-blue-600 focus:outline-none text-2xl">☰</button>
+    </header>
+
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar" class="bg-white border-r border-slate-200 w-full md:w-64 h-full hidden md:flex flex-col flex-shrink-0 absolute md:relative z-10 transition-all duration-300">
+        <div class="p-6 border-b border-slate-100 hidden md:block">
+            <h1 class="text-xl font-bold text-blue-900">🧬 Molecular Docking by Rahat</h1>
+            <p class="text-xs text-slate-500 mt-1">Research Companion</p>
+        </div>
+        
+        <div class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1 px-3">
+                <li>
+                    <button onclick="router('home')" class="nav-item w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-colors hover:bg-blue-50 hover:text-blue-700 flex items-center gap-3 text-slate-600" id="nav-home">
+                        <span>🏠</span> Dashboard
+                    </button>
+                </li>
+                <li>
+                    <div class="px-4 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mt-4">AI Tools ✨</div>
+                </li>
+                <li>
+                    <button onclick="router('ai-assistant')" class="nav-item w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-colors hover:bg-violet-50 hover:text-violet-700 flex items-center gap-3 text-slate-600 group" id="nav-ai-assistant">
+                        <span class="group-hover:animate-pulse">✨</span> AI Lab Assistant
+                    </button>
+                </li>
+                <li>
+                    <div class="px-4 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mt-4">Workflows</div>
+                </li>
+                <li>
+                    <button onclick="router('workflow-ligand')" class="nav-item w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-colors hover:bg-blue-50 hover:text-blue-700 flex items-center gap-3 text-slate-600" id="nav-workflow-ligand">
+                        <span>💊</span> Protein-Ligand
+                    </button>
+                </li>
+                <li>
+                    <button onclick="router('workflow-protein')" class="nav-item w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-colors hover:bg-blue-50 hover:text-blue-700 flex items-center gap-3 text-slate-600" id="nav-workflow-protein">
+                        <span>🔗</span> Protein-Protein
+                    </button>
+                </li>
+                <li>
+                    <div class="px-4 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mt-4">Resources</div>
+                </li>
+                <li>
+                    <button onclick="router('tools')" class="nav-item w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-colors hover:bg-blue-50 hover:text-blue-700 flex items-center gap-3 text-slate-600" id="nav-tools">
+                        <span>🛠️</span> Tool Database
+                    </button>
+                </li>
+                <li>
+                    <button onclick="router('concepts')" class="nav-item w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-colors hover:bg-blue-50 hover:text-blue-700 flex items-center gap-3 text-slate-600" id="nav-concepts">
+                        <span>📉</span> Concept Simulator
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="p-4 border-t border-slate-200">
+            <div class="bg-blue-50 rounded-lg p-3">
+                <p class="text-xs text-blue-800 font-medium">Session Progress</p>
+                <div class="w-full bg-blue-200 rounded-full h-1.5 mt-2">
+                    <div id="progressBar" class="bg-blue-600 h-1.5 rounded-full" style="width: 0%"></div>
+                </div>
+                <p class="text-[10px] text-blue-600 mt-1 text-right"><span id="progressText">0</span>% Complete</p>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 h-full overflow-y-auto bg-slate-50 relative" id="main-content">
+        <!-- Content injected by JS -->
+    </main>
+
+    <script>
+        // --- GEMINI API CONFIG ---
+        const apiKey = ""; // API Key injected by environment
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        // --- DATA STORE ---
+        const appData = {
+            modules: [
+                { id: 1, title: "Introduction & Data", icon: "🔍", desc: "Identify target protein and retrieve genetic data (FASTA).", tools: ["GeneCards", "NCBI", "BLAST"] },
+                { id: 2, title: "Structure Prediction", icon: "🧬", desc: "Generate 3D models for unknown protein structures.", tools: ["AlphaFold 2", "InterProScan"] },
+                { id: 3, title: "Protein Prep", icon: "🧪", desc: "Clean, add hydrogens, and fix charges.", tools: ["UCSF Chimera", "SAVES v6.0"] },
+                { id: 4, title: "Active Site ID", icon: "🎯", desc: "Find the specific pocket for drug binding.", tools: ["CASTp", "Discovery Studio"] },
+                { id: 5, title: "Ligand Prep", icon: "💊", desc: "Design, minimize energy, and format the drug molecule.", tools: ["Avogadro", "PubChem"] },
+                { id: 6, title: "Docking Experiment", icon: "⚙️", desc: "Simulate interactions (Vina/HADDOCK).", tools: ["PyRx", "CB-Dock", "HADDOCK"] },
+                { id: 7, title: "Analysis & Viz", icon: "📊", desc: "Score binding affinity and generate publication images.", tools: ["PyMOL", "PRODIGY", "SwissADME"] }
+            ],
+            workflows: {
+                ligand: {
+                    title: "Protein-Ligand Docking",
+                    subtitle: "Drug Discovery & Small Molecule Design",
+                    steps: [
+                        { id: "pl-01", title: "Target Identification", tools: "NCBI / GeneCards", action: "Search target gene/protein. Download FASTA.", reason: "To confirm biological target." },
+                        { id: "pl-02", title: "3D Structure Modeling", tools: "AlphaFold 2", action: "Generate 3D model if PDB unavailable.", reason: "Docking requires 3D structure." },
+                        { id: "pl-03", title: "Validation (Critical)", tools: "SAVES v6.0", action: "Check Ramachandran Plot. Ensure >90% favored.", reason: "Invalid structures yield false results." },
+                        { id: "pl-04", title: "Receptor Preparation", tools: "UCSF Chimera", action: "Delete Water > Add H > Dock Prep (Charges). Save .pdb.", reason: "Removes errors/gaps for accurate binding." },
+                        { id: "pl-05", title: "Active Site Prediction", tools: "CASTp", action: "Identify largest pocket coordinates (X, Y, Z).", reason: "Tells software where to attach the drug." },
+                        { id: "pl-06", title: "Ligand Preparation", tools: "Avogadro / Chimera", action: "Draw > Energy Minimization > Save .mol2/.pdbqt.", reason: "Unstable ligands result in poor scores." },
+                        { id: "pl-07", title: "Molecular Docking", tools: "PyRx / CB-Dock", action: "Load Protein & Ligand > Set Grid Box > Run Vina.", reason: "Simulate the binding process." },
+                        { id: "pl-08", title: "Scoring Analysis", tools: "PyMOL / Discovery Studio", action: "Check Binding Affinity (kcal/mol). More negative is better.", reason: "Identify strongest binder." },
+                        { id: "pl-09", title: "ADMET Check", tools: "SwissADME", action: "Input SMILES. Check Lipinski Rules.", reason: "Ensure molecule is safe/drug-like." },
+                        { id: "pl-10", title: "Toxicity Check", tools: "ProTox-3.0", action: "Check LD50 & Toxicity Class.", reason: "Ensure drug is not poisonous." },
+                        { id: "pl-11", title: "Final Visualization", tools: "PyMOL", action: "Generate 300 DPI renders.", reason: "Visual proof for thesis." }
+                    ]
+                },
+                protein: {
+                    title: "Protein-Protein Docking",
+                    subtitle: "Vaccine Design & Immunology",
+                    steps: [
+                        { id: "pp-01", title: "Preparation (A & B)", tools: "UCSF Chimera", action: "Clean Protein A & B separately. Save .pdb.", reason: "Dirty files crash servers." },
+                        { id: "pp-02", title: "Docking Run", tools: "HADDOCK 2.4", action: "Upload Receptor & Ligand. Submit Job.", reason: "Industry standard server." },
+                        { id: "pp-03", title: "Cluster Selection", tools: "HADDOCK Results", action: "Pick Top Cluster (lowest Z-score).", reason: "Most probable binding mode." },
+                        { id: "pp-04", title: "Affinity Check", tools: "PRODIGY", action: "Calculate ΔG and Kd.", reason: "Mathematically proves strength." },
+                        { id: "pp-05", title: "Interface Mapping", tools: "PDBsum / DimPlot", action: "Generate 2D interface map.", reason: "Shows touching residues." },
+                        { id: "pp-06", title: "3D Visualization", tools: "PyMOL", action: "Surface View, 50% transparency.", reason: "Presentation figures." }
+                    ]
+                }
+            },
+            tools: [
+                { name: "GeneCards", type: "Web", phase: "Data", desc: "Database of human genes." },
+                { name: "AlphaFold 2", type: "Colab", phase: "Modeling", desc: "AI system for predicting protein structure." },
+                { name: "UCSF Chimera", type: "Desktop", phase: "Prep/Viz", desc: "Interactive molecular graphics for editing and prep." },
+                { name: "SAVES v6.0", type: "Web", phase: "Validation", desc: "Structure validation server (Ramachandran Plot)." },
+                { name: "CASTp", type: "Web", phase: "Analysis", desc: "Computes surface pockets/cavities." },
+                { name: "Avogadro", type: "Desktop", phase: "Prep", desc: "Molecule editor and visualizer (Energy Min)." },
+                { name: "PyRx", type: "Desktop", phase: "Docking", desc: "Virtual screening tool (uses AutoDock Vina)." },
+                { name: "CB-Dock", type: "Web", phase: "Docking", desc: "Blind docking server." },
+                { name: "HADDOCK 2.4", type: "Web", phase: "Docking", desc: "Protein-Protein docking server." },
+                { name: "PyMOL", type: "Desktop", phase: "Viz", desc: "Molecular visualization system." },
+                { name: "SwissADME", type: "Web", phase: "Analysis", desc: "Compute physicochemical descriptors & drug-likeness." },
+                { name: "PRODIGY", type: "Web", phase: "Analysis", desc: "Binding affinity prediction." }
+            ]
+        };
+
+        // --- STATE MANAGEMENT ---
+        let state = {
+            currentView: 'home',
+            completedSteps: new Set(),
+            selectedWorkflowStep: null,
+            chatHistory: [
+                { role: "model", text: "Hello! I am your AI Lab Assistant powered by Gemini. Ask me anything about Molecular Docking, UCSF Chimera, or interpreting your Binding Affinity scores!" }
+            ]
+        };
+
+        // --- CORE FUNCTIONS ---
+        function init() {
+            router('home');
+            document.getElementById('menuBtn').addEventListener('click', toggleSidebar);
+            updateProgress();
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('hidden');
+            sidebar.classList.toggle('absolute');
+            sidebar.classList.toggle('w-full');
+            sidebar.classList.toggle('h-full');
+        }
+
+        function router(view, param = null) {
+            state.currentView = view;
+            const main = document.getElementById('main-content');
+            
+            // Update Active Nav
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('bg-blue-50', 'text-blue-700', 'bg-violet-50', 'text-violet-700');
+                el.classList.add('text-slate-600');
+            });
+            const activeNav = document.getElementById(`nav-${view.split('-')[0]}`) || document.getElementById(`nav-${view}`);
+            if(activeNav) {
+                if (view === 'ai-assistant') {
+                    activeNav.classList.add('bg-violet-50', 'text-violet-700');
+                } else {
+                    activeNav.classList.add('bg-blue-50', 'text-blue-700');
+                }
+                activeNav.classList.remove('text-slate-600');
+            }
+
+            // Render Views
+            if (view === 'home') renderHome(main);
+            else if (view === 'workflow-ligand') renderWorkflow(main, 'ligand');
+            else if (view === 'workflow-protein') renderWorkflow(main, 'protein');
+            else if (view === 'tools') renderTools(main);
+            else if (view === 'concepts') renderConcepts(main);
+            else if (view === 'ai-assistant') renderAI(main);
+
+            if(window.innerWidth < 768) {
+                const sidebar = document.getElementById('sidebar');
+                if(!sidebar.classList.contains('hidden')) toggleSidebar();
+            }
+        }
+
+        function updateProgress() {
+            const totalSteps = appData.workflows.ligand.steps.length + appData.workflows.protein.steps.length;
+            const completed = state.completedSteps.size;
+            const percent = Math.round((completed / totalSteps) * 100);
+            
+            document.getElementById('progressBar').style.width = `${percent}%`;
+            document.getElementById('progressText').innerText = percent;
+        }
+
+        function toggleStep(stepId) {
+            if (state.completedSteps.has(stepId)) {
+                state.completedSteps.delete(stepId);
+            } else {
+                state.completedSteps.add(stepId);
+            }
+            updateProgress();
+            
+            const btn = document.getElementById(`btn-${stepId}`);
+            if(btn) {
+                btn.innerText = state.completedSteps.has(stepId) ? "✓ Completed" : "Mark as Done";
+                btn.className = state.completedSteps.has(stepId) 
+                    ? "px-4 py-2 bg-teal-100 text-teal-700 rounded-lg text-sm font-medium hover:bg-teal-200"
+                    : "px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-300";
+            }
+            const icon = document.getElementById(`icon-${stepId}`);
+            if(icon) icon.innerText = state.completedSteps.has(stepId) ? "✅" : "⭕";
+        }
+
+        // --- GEMINI API HELPERS ---
+
+        async function callGemini(prompt) {
+            const systemContext = `You are an expert Molecular Docking Research Assistant. 
+            You help students and researchers with:
+            1. Software: UCSF Chimera, PyRx, AutoDock Vina, HADDOCK, SwissADME.
+            2. Concepts: Binding Affinity (negative is better), RMSD, H-bonds, PDB formats.
+            3. Troubleshooting: Why docking failed, how to fix protein structures.
+            4. Interpreting scores: If user gives a score (e.g. -7.5), interpret it (Good/Bad).
+            
+            Keep answers concise, professional, and scientifically accurate. Use bullet points for steps.
+            Current context: User is using an interactive guide app.`;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{ text: systemContext + "\n\nUser Question: " + prompt }]
+                        }]
+                    })
+                });
+
+                if (!response.ok) throw new Error('API Error');
+                const data = await response.json();
+                return data.candidates[0].content.parts[0].text;
+            } catch (error) {
+                console.error(error);
+                return "I'm having trouble connecting to the research database (API). Please try again in a moment.";
+            }
+        }
+
+        async function handleChatSubmit() {
+            const input = document.getElementById('aiInput');
+            const chatContainer = document.getElementById('chatContainer');
+            const userText = input.value.trim();
+            
+            if (!userText) return;
+
+            // Add User Message
+            state.chatHistory.push({ role: 'user', text: userText });
+            input.value = '';
+            renderChatMe
